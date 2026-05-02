@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "looped-transformers-10m"
+version = "0.1.0"
+description = "10M-class vanilla looped, Hyperloop, and Hyperloop+Parcae-style stable H_res Transformer models."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+  "torch>=2.4",
+  "accelerate>=0.34",
+  "transformers>=4.36",
+  "datasets>=2.18",
+  "tokenizers>=0.15",
+  "trackio>=0.25.1",
+  "torchdata>=0.11.0",
+  "unsloth>=2026.3.11",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["looped_transformers_10m*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+]

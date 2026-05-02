@@ -1,0 +1,15 @@
+__pycache__/
+.pytest_cache/
+.tmp_kernel_envs/
+.venv/
+*.egg-info/
+*.zip
+
+data/hf_cache/
+data/tiny_stories/
+data/tiny_stories_lm/
+data/tiny_stories_tokenizer/
+runs/
+unsloth_compiled_cache/
+t.md
+tmp_*.py

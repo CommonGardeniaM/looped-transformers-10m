@@ -48,6 +48,7 @@ PROCESSED_DATASET_CACHE_VERSION = 2
 LM_DATASET_COLUMNS = ["input_ids", "attention_mask", "labels"]
 CONFIGS_DIR = REPO_ROOT / "configs"
 DEFAULT_OPTIMIZER = "adamw"
+DEFAULT_MAX_STEPS = 100
 DEFAULT_MUON_ADJUST_LR_FN = "match_rms_adamw"
 DEFAULT_MUON_MOMENTUM = 0.95
 DEFAULT_MUON_NESTEROV = True
@@ -1176,17 +1177,26 @@ def validate_resume_compatibility(
 
 
 def compute_effective_max_steps(
-    max_steps: int,
+    max_steps: int | None,
     epochs: int | None,
     optimizer_steps_per_epoch: int,
 ) -> int:
     if epochs is None:
+        if max_steps is None:
+            raise ValueError("Either max_steps or epochs must be set.")
         return max_steps
-    return min(max_steps, epochs * optimizer_steps_per_epoch)
+    epoch_steps = epochs * optimizer_steps_per_epoch
+    if max_steps is None:
+        return epoch_steps
+    return min(max_steps, epoch_steps)
 
 
-def should_stop_training(progress: TrainingProgress, max_steps: int, epochs: int | None) -> bool:
-    if progress.global_step >= max_steps:
+def should_stop_training(
+    progress: TrainingProgress,
+    max_steps: int | None,
+    epochs: int | None,
+) -> bool:
+    if max_steps is not None and progress.global_step >= max_steps:
         return True
     return epochs is not None and progress.epoch >= epochs
 
@@ -1725,7 +1735,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--tokenizer-train-examples", type=int, default=100_000)
     parser.add_argument("--train-split", default="train")
     parser.add_argument("--val-split", default="validation")
-    parser.add_argument("--max-steps", type=int, default=100)
+    parser.add_argument(
+        "--max-steps",
+        type=int,
+        default=None,
+        help=(
+            "Maximum optimizer steps. When omitted with --epochs, the epoch "
+            f"count is not capped. Defaults to {DEFAULT_MAX_STEPS} only when "
+            "--epochs is also omitted."
+        ),
+    )
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--seq-len", type=int, default=128)
@@ -1893,11 +1912,19 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--download-only", action="store_true")
     args = parser.parse_args()
     args._provided_cli_options = collect_provided_cli_options(sys.argv[1:])
+    apply_training_limit_defaults(args)
     return args
 
 
+def apply_training_limit_defaults(args: argparse.Namespace) -> None:
+    if args.max_steps is None and args.epochs is None:
+        args.max_steps = DEFAULT_MAX_STEPS
+
+
 def validate_training_args(args: argparse.Namespace) -> None:
-    if args.max_steps < 1:
+    if args.max_steps is None and args.epochs is None:
+        raise ValueError("Either --max-steps or --epochs must be set.")
+    if args.max_steps is not None and args.max_steps < 1:
         raise ValueError("--max-steps must be at least 1.")
     if args.epochs is not None and args.epochs < 1:
         raise ValueError("--epochs must be at least 1.")

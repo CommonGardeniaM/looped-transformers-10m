@@ -2240,10 +2240,51 @@ def test_compute_effective_max_steps_respects_epoch_budget():
         optimizer_steps_per_epoch=10,
     ) == 30
     assert compute_effective_max_steps(
+        max_steps=None,
+        epochs=3,
+        optimizer_steps_per_epoch=10,
+    ) == 30
+    assert compute_effective_max_steps(
         max_steps=25,
         epochs=3,
         optimizer_steps_per_epoch=10,
     ) == 25
+
+
+def test_parse_args_does_not_cap_epoch_only_runs(monkeypatch):
+    import scripts.train_tiny_stories as train_script
+
+    monkeypatch.setattr(
+        train_script.sys,
+        "argv",
+        ["train_tiny_stories.py", "--epochs", "1"],
+    )
+
+    args = train_script.parse_args()
+
+    assert args.epochs == 1
+    assert args.max_steps is None
+
+
+def test_parse_args_keeps_default_max_steps_without_epochs(monkeypatch):
+    import scripts.train_tiny_stories as train_script
+
+    monkeypatch.setattr(train_script.sys, "argv", ["train_tiny_stories.py"])
+
+    args = train_script.parse_args()
+
+    assert args.epochs is None
+    assert args.max_steps == train_script.DEFAULT_MAX_STEPS
+
+
+def test_should_stop_training_allows_uncapped_epoch_to_finish():
+    from scripts.train_tiny_stories import TrainingProgress, should_stop_training
+
+    progress = TrainingProgress(global_step=100, epoch=0)
+
+    assert not should_stop_training(progress, max_steps=None, epochs=1)
+    progress.epoch = 1
+    assert should_stop_training(progress, max_steps=None, epochs=1)
 
 
 def test_validate_training_args_rejects_invalid_epochs():

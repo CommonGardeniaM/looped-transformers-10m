@@ -206,9 +206,10 @@ Nesterov enabled, and `--muon-ns-steps 5`. Muon checkpoints can only be resumed
 with matching optimizer settings. Legacy checkpoints without an `optimizer`
 field are treated as AdamW checkpoints.
 
-When both `--epochs` and `--max-steps` are set, training stops at whichever
-limit is reached first. If `--epochs` is omitted, training keeps the existing
-`--max-steps` behavior.
+`--epochs 1` means one full pass over the training dataloader. When both
+`--epochs` and `--max-steps` are explicitly set, training stops at whichever
+limit is reached first. If both are omitted, training keeps the quick-run
+default of 100 optimizer steps.
 
 At the end of each completed epoch, training prints an `epoch_completed` JSON
 event and logs the same marker to Trackio.
